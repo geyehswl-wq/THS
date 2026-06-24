@@ -1,0 +1,597 @@
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local VirtualUser = game:GetService("VirtualUser")
+local Workspace = game:GetService("Workspace")
+
+local walkSpeed = 50
+local noclipEnabled = false
+local speedActive = false
+local farm = false
+local rebirth = false
+local speedConnection = nil
+local player = LocalPlayer
+
+local ScreenGui = Instance.new("ScreenGui")
+local MainFrame = Instance.new("Frame")
+local Title = Instance.new("TextLabel")
+local CloseBtn = Instance.new("TextButton")
+local MiniBar = Instance.new("Frame")
+local OpenBtn = Instance.new("TextButton")
+
+ScreenGui.Parent = game.CoreGui
+ScreenGui.Name = "PizzaHub"
+ScreenGui.ResetOnSpawn = false
+
+MainFrame.Parent = ScreenGui
+MainFrame.Size = UDim2.new(0, 420, 0, 320)
+MainFrame.Position = UDim2.new(0.5, -210, 0.5, -160)
+MainFrame.BackgroundColor3 = Color3.fromRGB(10, 5, 20)
+MainFrame.BackgroundTransparency = 0.05
+MainFrame.BorderSizePixel = 0
+MainFrame.ClipsDescendants = true
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.Visible = true
+
+local bgGradient = Instance.new("Frame")
+bgGradient.Parent = MainFrame
+bgGradient.Size = UDim2.new(1, 0, 1, 0)
+bgGradient.BackgroundColor3 = Color3.fromRGB(10, 5, 20)
+bgGradient.BackgroundTransparency = 0
+bgGradient.BorderSizePixel = 0
+bgGradient.ZIndex = 0
+
+local grad = Instance.new("UIGradient")
+grad.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(180, 50, 200)),
+    ColorSequenceKeypoint.new(0.2, Color3.fromRGB(50, 150, 255)),
+    ColorSequenceKeypoint.new(0.4, Color3.fromRGB(50, 255, 180)),
+    ColorSequenceKeypoint.new(0.6, Color3.fromRGB(255, 220, 50)),
+    ColorSequenceKeypoint.new(0.8, Color3.fromRGB(255, 150, 50)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 80, 80))
+})
+grad.Rotation = 90
+grad.Parent = bgGradient
+
+local corner = Instance.new("UICorner")
+corner.Parent = MainFrame
+corner.CornerRadius = UDim.new(0, 12)
+
+local stroke = Instance.new("UIStroke")
+stroke.Parent = MainFrame
+stroke.Color = Color3.fromRGB(200, 100, 255)
+stroke.Thickness = 1.5
+stroke.Transparency = 0.2
+
+local titleBar = Instance.new("Frame")
+titleBar.Parent = MainFrame
+titleBar.Size = UDim2.new(1, 0, 0, 35)
+titleBar.BackgroundColor3 = Color3.fromRGB(10, 5, 20)
+titleBar.BackgroundTransparency = 0
+titleBar.BorderSizePixel = 0
+titleBar.ZIndex = 2
+
+Title.Parent = titleBar
+Title.Size = UDim2.new(1, -50, 1, 0)
+Title.Position = UDim2.new(0, 15, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "🍕 PIZZA HUB"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextSize = 17
+Title.Font = Enum.Font.GothamBold
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.ZIndex = 3
+
+CloseBtn.Parent = titleBar
+CloseBtn.Size = UDim2.new(0, 28, 0, 28)
+CloseBtn.Position = UDim2.new(1, -35, 0, 4)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(200, 30, 30)
+CloseBtn.BackgroundTransparency = 0.3
+CloseBtn.Text = "✕"
+CloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseBtn.TextSize = 14
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.BorderSizePixel = 0
+CloseBtn.ZIndex = 3
+
+CloseBtn.MouseButton1Click:Connect(function()
+    MainFrame.Visible = false
+    MiniBar.Visible = true
+end)
+
+MiniBar.Parent = ScreenGui
+MiniBar.Size = UDim2.new(0, 140, 0, 30)
+MiniBar.Position = UDim2.new(1, -150, 0, 10)
+MiniBar.BackgroundColor3 = Color3.fromRGB(10, 5, 20)
+MiniBar.BackgroundTransparency = 0.1
+MiniBar.BorderSizePixel = 0
+MiniBar.Visible = false
+MiniBar.Draggable = true
+MiniBar.Active = true
+MiniBar.ZIndex = 10
+
+local miniLabel = Instance.new("TextLabel")
+miniLabel.Parent = MiniBar
+miniLabel.Size = UDim2.new(0.7, 0, 1, 0)
+miniLabel.Position = UDim2.new(0, 10, 0, 0)
+miniLabel.BackgroundTransparency = 1
+miniLabel.Text = "🍕 Pizza"
+miniLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+miniLabel.TextSize = 11
+miniLabel.Font = Enum.Font.GothamBold
+miniLabel.TextXAlignment = Enum.TextXAlignment.Left
+miniLabel.ZIndex = 11
+
+OpenBtn.Parent = MiniBar
+OpenBtn.Size = UDim2.new(0, 30, 0, 30)
+OpenBtn.Position = UDim2.new(1, -30, 0, 0)
+OpenBtn.BackgroundTransparency = 1
+OpenBtn.Text = "+"
+OpenBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+OpenBtn.TextSize = 18
+OpenBtn.Font = Enum.Font.GothamBold
+OpenBtn.ZIndex = 11
+
+OpenBtn.MouseButton1Click:Connect(function()
+    MainFrame.Visible = true
+    MiniBar.Visible = false
+end)
+
+local leftPanel = Instance.new("Frame")
+leftPanel.Parent = MainFrame
+leftPanel.Size = UDim2.new(0, 75, 1, -35)
+leftPanel.Position = UDim2.new(0, 0, 0, 35)
+leftPanel.BackgroundColor3 = Color3.fromRGB(15, 10, 30)
+leftPanel.BackgroundTransparency = 0.2
+leftPanel.BorderSizePixel = 0
+leftPanel.ZIndex = 1
+
+local rightPanel = Instance.new("Frame")
+rightPanel.Parent = MainFrame
+rightPanel.Size = UDim2.new(1, -85, 1, -45)
+rightPanel.Position = UDim2.new(0, 80, 0, 40)
+rightPanel.BackgroundColor3 = Color3.fromRGB(10, 5, 20)
+rightPanel.BackgroundTransparency = 0.1
+rightPanel.BorderSizePixel = 0
+rightPanel.ZIndex = 1
+
+local function createTab(name, icon, yPos)
+    local btn = Instance.new("TextButton")
+    btn.Parent = leftPanel
+    btn.Size = UDim2.new(1, -10, 0, 35)
+    btn.Position = UDim2.new(0, 5, 0, yPos)
+    btn.BackgroundColor3 = Color3.fromRGB(180, 80, 200)
+    btn.BackgroundTransparency = 0.15
+    btn.Text = icon .. "\n" .. name
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.TextSize = 9
+    btn.Font = Enum.Font.GothamBold
+    btn.BorderSizePixel = 0
+    btn.TextWrapped = true
+    btn.ZIndex = 3
+
+    local btnCorner = Instance.new("UICorner")
+    btnCorner.Parent = btn
+    btnCorner.CornerRadius = UDim.new(0, 6)
+
+    return btn
+end
+
+local charTab = Instance.new("Frame")
+charTab.Parent = rightPanel
+charTab.Size = UDim2.new(1, 0, 1, 0)
+charTab.BackgroundTransparency = 1
+charTab.Visible = true
+charTab.ZIndex = 3
+
+local function createToggle(label, defaultState, yPos, callback)
+    local frame = Instance.new("Frame")
+    frame.Parent = charTab
+    frame.Size = UDim2.new(0.3, 0, 0, 28)
+    frame.Position = UDim2.new(0.025 + (yPos - 22) / 28 * 0.35, 0, 0, 22)
+    frame.BackgroundColor3 = Color3.fromRGB(25, 15, 45)
+    frame.BackgroundTransparency = 0.3
+    frame.BorderSizePixel = 0
+    frame.ZIndex = 3
+
+    local frameCorner = Instance.new("UICorner")
+    frameCorner.Parent = frame
+    frameCorner.CornerRadius = UDim.new(0, 5)
+
+    local labelText = Instance.new("TextLabel")
+    labelText.Parent = frame
+    labelText.Size = UDim2.new(0.6, 0, 1, 0)
+    labelText.Position = UDim2.new(0, 8, 0, 0)
+    labelText.BackgroundTransparency = 1
+    labelText.Text = label
+    labelText.TextColor3 = Color3.fromRGB(200, 210, 255)
+    labelText.TextSize = 10
+    labelText.Font = Enum.Font.GothamBold
+    labelText.TextXAlignment = Enum.TextXAlignment.Left
+    labelText.ZIndex = 3
+
+    local toggleBtn = Instance.new("TextButton")
+    toggleBtn.Parent = frame
+    toggleBtn.Size = UDim2.new(0, 30, 0, 20)
+    toggleBtn.Position = UDim2.new(1, -34, 0, 4)
+    toggleBtn.BackgroundColor3 = defaultState and Color3.fromRGB(180, 80, 200) or Color3.fromRGB(40, 30, 60)
+    toggleBtn.Text = defaultState and "ON" or "OFF"
+    toggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    toggleBtn.TextSize = 8
+    toggleBtn.Font = Enum.Font.GothamBold
+    toggleBtn.BorderSizePixel = 0
+    toggleBtn.ZIndex = 3
+
+    local toggleCorner = Instance.new("UICorner")
+    toggleCorner.Parent = toggleBtn
+    toggleCorner.CornerRadius = UDim.new(0, 4)
+
+    local state = defaultState
+
+    toggleBtn.MouseButton1Click:Connect(function()
+        state = not state
+        toggleBtn.BackgroundColor3 = state and Color3.fromRGB(180, 80, 200) or Color3.fromRGB(40, 30, 60)
+        toggleBtn.Text = state and "ON" or "OFF"
+        if callback then callback(state) end
+    end)
+
+    return {frame = frame, toggleBtn = toggleBtn, labelText = labelText}
+end
+
+local function createSlider(parent, label, yPos, min, max, default, callback)
+    local frame = Instance.new("Frame")
+    frame.Parent = parent
+    frame.Size = UDim2.new(0.9, 0, 0, 34)
+    frame.Position = UDim2.new(0.05, 0, 0, yPos)
+    frame.BackgroundColor3 = Color3.fromRGB(25, 15, 45)
+    frame.BackgroundTransparency = 0.3
+    frame.BorderSizePixel = 0
+    frame.ZIndex = 3
+    frame.Visible = false
+
+    local frameCorner = Instance.new("UICorner")
+    frameCorner.Parent = frame
+    frameCorner.CornerRadius = UDim.new(0, 5)
+
+    local labelText = Instance.new("TextLabel")
+    labelText.Parent = frame
+    labelText.Size = UDim2.new(0.5, 0, 0.4, 0)
+    labelText.Position = UDim2.new(0, 8, 0, 0)
+    labelText.BackgroundTransparency = 1
+    labelText.Text = label .. ": " .. default
+    labelText.TextColor3 = Color3.fromRGB(200, 210, 255)
+    labelText.TextSize = 10
+    labelText.Font = Enum.Font.GothamBold
+    labelText.TextXAlignment = Enum.TextXAlignment.Left
+    labelText.ZIndex = 3
+
+    local sliderBar = Instance.new("TextButton")
+    sliderBar.Parent = frame
+    sliderBar.Size = UDim2.new(0.65, 0, 0, 5)
+    sliderBar.Position = UDim2.new(0.15, 0, 0.5, 0)
+    sliderBar.BackgroundColor3 = Color3.fromRGB(40, 30, 60)
+    sliderBar.BorderSizePixel = 0
+    sliderBar.Text = ""
+    sliderBar.ZIndex = 3
+
+    local sliderCorner = Instance.new("UICorner")
+    sliderCorner.Parent = sliderBar
+    sliderCorner.CornerRadius = UDim.new(0, 3)
+
+    local sliderFill = Instance.new("Frame")
+    sliderFill.Parent = sliderBar
+    sliderFill.Size = UDim2.new((default - min) / (max - min), 0, 1, 0)
+    sliderFill.BackgroundColor3 = Color3.fromRGB(180, 80, 200)
+    sliderFill.BorderSizePixel = 0
+
+    local fillCorner = Instance.new("UICorner")
+    fillCorner.Parent = sliderFill
+    fillCorner.CornerRadius = UDim.new(0, 3)
+
+    local marker = Instance.new("Frame")
+    marker.Parent = sliderBar
+    marker.Size = UDim2.new(0, 12, 0, 18)
+    marker.Position = UDim2.new((default - min) / (max - min), -6/200, 0, -6)
+    marker.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    marker.BorderSizePixel = 0
+
+    local markerCorner = Instance.new("UICorner")
+    markerCorner.Parent = marker
+    markerCorner.CornerRadius = UDim.new(0, 6)
+
+    local valueLabel = Instance.new("TextLabel")
+    valueLabel.Parent = frame
+    valueLabel.Size = UDim2.new(0.15, 0, 0.4, 0)
+    valueLabel.Position = UDim2.new(0.82, 0, 0, 0)
+    valueLabel.BackgroundTransparency = 1
+    valueLabel.Text = tostring(default)
+    valueLabel.TextColor3 = Color3.fromRGB(200, 150, 255)
+    valueLabel.TextSize = 10
+    valueLabel.Font = Enum.Font.GothamBold
+    valueLabel.TextXAlignment = Enum.TextXAlignment.Right
+    valueLabel.ZIndex = 3
+
+    local dragging = false
+    local currentValue = default
+
+    local function updateSlider(inputX)
+        local relativeX = math.clamp((inputX - sliderBar.AbsolutePosition.X) / sliderBar.AbsoluteSize.X, 0, 1)
+        currentValue = math.floor(min + relativeX * (max - min))
+        if currentValue < min then currentValue = min end
+        if currentValue > max then currentValue = max end
+        sliderFill.Size = UDim2.new((currentValue - min) / (max - min), 0, 1, 0)
+        marker.Position = UDim2.new((currentValue - min) / (max - min), -6/200, 0, -6)
+        labelText.Text = label .. ": " .. currentValue
+        valueLabel.Text = tostring(currentValue)
+        if callback then callback(currentValue) end
+    end
+
+    sliderBar.MouseButton1Down:Connect(function()
+        dragging = true
+    end)
+
+    UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = false
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+            updateSlider(input.Position.X)
+        end
+    end)
+
+    return frame
+end
+
+local function setSpeed(value)
+    walkSpeed = value
+    local character = player.Character
+    if not character then return end
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    if not humanoid then return end
+
+    humanoid.WalkSpeed = walkSpeed
+
+    if speedConnection then 
+        speedConnection:Disconnect() 
+    end
+
+    speedConnection = humanoid:GetPropertyChangedSignal("WalkSpeed"):Connect(function()
+        if humanoid.WalkSpeed ~= walkSpeed then
+            humanoid.WalkSpeed = walkSpeed
+        end
+    end)
+end
+
+local flyBtn = Instance.new("TextButton")
+flyBtn.Parent = charTab
+flyBtn.Size = UDim2.new(0.3, 0, 0, 28)
+flyBtn.Position = UDim2.new(0.025, 0, 0, 22)
+flyBtn.BackgroundColor3 = Color3.fromRGB(40, 30, 60)
+flyBtn.Text = "FLY (OFF)"
+flyBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+flyBtn.TextSize = 10
+flyBtn.Font = Enum.Font.GothamBold
+flyBtn.ZIndex = 3
+
+local flyCorner = Instance.new("UICorner")
+flyCorner.Parent = flyBtn
+flyCorner.CornerRadius = UDim.new(0, 5)
+
+local flyState = false
+flyBtn.MouseButton1Click:Connect(function()
+    flyState = not flyState
+    flyBtn.Text = flyState and "FLY (ON)" or "FLY (OFF)"
+    flyBtn.BackgroundColor3 = flyState and Color3.fromRGB(180, 80, 200) or Color3.fromRGB(40, 30, 60)
+    if flyState then
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/XNEOFF/FlyGuiV3/main/FlyGuiV3.txt"))()
+    end
+end)
+
+local speedToggleObj = createToggle("Speed", false, 22, function(state) end)
+speedToggleObj.frame.Position = UDim2.new(0.35, 0, 0, 22)
+
+local speedSlider = createSlider(charTab, "Walking Speed", 58, 1, 200, 50, function(value)
+    walkSpeed = value
+    if speedActive then
+        setSpeed(value)
+    end
+end)
+
+speedToggleObj.toggleBtn.MouseButton1Click:Connect(function()
+    local state = speedToggleObj.toggleBtn.Text == "OFF"
+    speedToggleObj.toggleBtn.Text = state and "ON" or "OFF"
+    speedToggleObj.toggleBtn.BackgroundColor3 = state and Color3.fromRGB(180, 80, 200) or Color3.fromRGB(40, 30, 60)
+    speedActive = state
+    speedSlider.Visible = state
+    if state then
+        setSpeed(walkSpeed)
+    else
+        setSpeed(16)
+    end
+end)
+
+local noclipToggle = createToggle("Noclip", false, 22, function(state)
+    noclipEnabled = state
+    local char = player.Character
+    if char then
+        for _, part in pairs(char:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.CanCollide = not state
+            end
+        end
+    end
+end)
+noclipToggle.frame.Position = UDim2.new(0.675, 0, 0, 22)
+
+local inGameTab = Instance.new("Frame")
+inGameTab.Parent = rightPanel
+inGameTab.Size = UDim2.new(1, 0, 1, 0)
+inGameTab.BackgroundTransparency = 1
+inGameTab.Visible = false
+inGameTab.ZIndex = 3
+
+local function createGameToggle(label, defaultState, yPos, callback)
+    local frame = Instance.new("Frame")
+    frame.Parent = inGameTab
+    frame.Size = UDim2.new(0.95, 0, 0, 28)
+    frame.Position = UDim2.new(0.025, 0, 0, yPos)
+    frame.BackgroundColor3 = Color3.fromRGB(25, 15, 45)
+    frame.BackgroundTransparency = 0.3
+    frame.BorderSizePixel = 0
+    frame.ZIndex = 3
+
+    local frameCorner = Instance.new("UICorner")
+    frameCorner.Parent = frame
+    frameCorner.CornerRadius = UDim.new(0, 5)
+
+    local labelText = Instance.new("TextLabel")
+    labelText.Parent = frame
+    labelText.Size = UDim2.new(0.6, 0, 1, 0)
+    labelText.Position = UDim2.new(0, 8, 0, 0)
+    labelText.BackgroundTransparency = 1
+    labelText.Text = label
+    labelText.TextColor3 = Color3.fromRGB(200, 210, 255)
+    labelText.TextSize = 10
+    labelText.Font = Enum.Font.GothamBold
+    labelText.TextXAlignment = Enum.TextXAlignment.Left
+    labelText.ZIndex = 3
+
+    local toggleBtn = Instance.new("TextButton")
+    toggleBtn.Parent = frame
+    toggleBtn.Size = UDim2.new(0, 30, 0, 20)
+    toggleBtn.Position = UDim2.new(1, -34, 0, 4)
+    toggleBtn.BackgroundColor3 = defaultState and Color3.fromRGB(180, 80, 200) or Color3.fromRGB(40, 30, 60)
+    toggleBtn.Text = defaultState and "ON" or "OFF"
+    toggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    toggleBtn.TextSize = 8
+    toggleBtn.Font = Enum.Font.GothamBold
+    toggleBtn.BorderSizePixel = 0
+    toggleBtn.ZIndex = 3
+
+    local toggleCorner = Instance.new("UICorner")
+    toggleCorner.Parent = toggleBtn
+    toggleCorner.CornerRadius = UDim.new(0, 4)
+
+    local state = defaultState
+
+    toggleBtn.MouseButton1Click:Connect(function()
+        state = not state
+        toggleBtn.BackgroundColor3 = state and Color3.fromRGB(180, 80, 200) or Color3.fromRGB(40, 30, 60)
+        toggleBtn.Text = state and "ON" or "OFF"
+        if callback then callback(state) end
+    end)
+
+    return toggleBtn
+end
+
+local function getTool()
+    local backpack = LocalPlayer.Backpack
+    local char = LocalPlayer.Character
+    if char and char:FindFirstChildWhichIsA("Tool") then
+        return char:FindFirstChildWhichIsA("Tool").Name
+    elseif backpack:FindFirstChildWhichIsA("Tool") then
+        return backpack:FindFirstChildWhichIsA("Tool").Name
+    end
+    return nil
+end
+
+local function equipTool(name)
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChild("Humanoid")
+    local backpack = LocalPlayer.Backpack
+    if not hum then return end
+    if char:FindFirstChild(name) then return end
+    local tool = backpack:FindFirstChild(name)
+    if tool then
+        hum:EquipTool(tool)
+        return true
+    end
+    return false
+end
+
+local function sell()
+    local char = LocalPlayer.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+    local oldPos = root.CFrame
+    root.CFrame = CFrame.new(3, 10, -160)
+    task.wait(0.1)
+    local sellEvent = game.ReplicatedStorage:FindFirstChild("Events") and game.ReplicatedStorage.Events:FindFirstChild("AreaSell")
+    if sellEvent then
+        sellEvent:FireServer()
+    end
+    task.wait(0.1)
+    root.CFrame = oldPos
+end
+
+local function checkFullInventory()
+    local gui = LocalPlayer.PlayerGui
+    if gui:FindFirstChild("Gui") and gui.Gui:FindFirstChild("Popups") then
+        local popup = gui.Gui.Popups:FindFirstChild("BackpackFull")
+        if popup and popup.Visible == true then
+            return true
+        end
+    end
+    return false
+end
+
+local function farmLoop()
+    while farm do
+        local char = LocalPlayer.Character
+        local root = char and char:FindFirstChild("HumanoidRootPart")
+        if not root then
+            task.wait(1)
+            continue
+        end
+        
+        if checkFullInventory() then
+            sell()
+            task.wait(0.5)
+            continue
+        end
+        
+        local tool = getTool()
+        if tool then
+            equipTool(tool)
+        end
+        
+        local sandBlocks = workspace:FindFirstChild("SandBlocks")
+        if sandBlocks then
+            local found = false
+            for _, block in pairs(sandBlocks:GetChildren()) do
+                if not farm then break end
+                if block:IsA("BasePart") and block:FindFirstChild("Chest") then
+                    local pos = block.Position
+                    if pos.X > -40 and pos.X < 20 and pos.Z < -175 and pos.Z > -235 then
+                        found = true
+                        root.CFrame = block.CFrame + Vector3.new(0, 2, 0)
+                        task.wait(0.1)
+                        local toolObj = char:FindFirstChild(tool)
+                        if toolObj and toolObj:FindFirstChild("RemoteClick") then
+                            toolObj.RemoteClick:FireServer(block)
+                        end
+                        task.wait(3)
+                    end
+                end
+            end
+            if not found then
+                task.wait(1)
+            end
+        else
+            task.wait(1)
+        end
+    end
+end
+
+local function rebirthLoop()
+    while rebirth do
+        local gui = LocalPlayer.PlayerGui
+        if gui:FindFirstChild("Gui") then
+            local coinsText = gui.Gui:FindFirstChild("Buttons") and gui.Gui.Buttons:FindFirstChild("Coins") and gui.Gui.Buttons.Coins:FindFirstChild("Amount")
+            local neededText = gui
